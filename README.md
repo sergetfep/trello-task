@@ -23,6 +23,7 @@
 yarn install
 yarn start
 yarn build
+yarn lint
 ```
 
 ## Ссылка за задание

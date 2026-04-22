@@ -1,3 +1,41 @@
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function openForm(columnElement) {
+  const button = columnElement.querySelector('.add-card');
+  const form = columnElement.querySelector('.add-card-form');
+  const input = form.querySelector('.add-card-form__input');
+
+  button.classList.add('hidden');
+  form.classList.remove('hidden');
+  input.focus();
+}
+
+function closeForm(columnElement) {
+  const button = columnElement.querySelector('.add-card');
+  const form = columnElement.querySelector('.add-card-form');
+  const input = form.querySelector('.add-card-form__input');
+
+  input.value = '';
+  form.classList.add('hidden');
+  button.classList.remove('hidden');
+}
+
+function createCard(card) {
+  const cardElement = document.createElement('div');
+  cardElement.className = 'card';
+  cardElement.dataset.cardId = card.id;
+  cardElement.innerHTML = `
+    <button class="card__delete" type="button" aria-label="Удалить карточку">✕</button>
+    <div class="card__text">${escapeHtml(card.text)}</div>
+  `;
+
+  return cardElement;
+}
+
 export default class TrelloBoard {
   constructor(container, storage) {
     this.container = container;
@@ -43,7 +81,7 @@ export default class TrelloBoard {
       cardsElement.className = 'column__cards';
 
       column.cards.forEach((card) => {
-        cardsElement.append(this.createCard(card));
+        cardsElement.append(createCard(card));
       });
 
       const controlsElement = document.createElement('div');
@@ -51,7 +89,10 @@ export default class TrelloBoard {
       controlsElement.innerHTML = `
         <button class="add-card" type="button">+ Add another card</button>
         <form class="add-card-form hidden">
-          <textarea class="add-card-form__input" placeholder="Enter a title for this card"></textarea>
+          <textarea
+            class="add-card-form__input"
+            placeholder="Enter a title for this card"
+          ></textarea>
           <div class="add-card-form__actions">
             <button class="add-card-form__submit" type="submit">Add Card</button>
             <button class="add-card-form__cancel" type="button">✕</button>
@@ -64,24 +105,6 @@ export default class TrelloBoard {
     });
   }
 
-  createCard(card) {
-    const cardElement = document.createElement('div');
-    cardElement.className = 'card';
-    cardElement.dataset.cardId = card.id;
-    cardElement.innerHTML = `
-      <button class="card__delete" type="button" aria-label="Удалить карточку">✕</button>
-      <div class="card__text">${this.escapeHtml(card.text)}</div>
-    `;
-
-    return cardElement;
-  }
-
-  escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
   onColumnClick(event) {
     const columnElement = event.target.closest('.column');
 
@@ -90,12 +113,12 @@ export default class TrelloBoard {
     }
 
     if (event.target.classList.contains('add-card')) {
-      this.openForm(columnElement);
+      openForm(columnElement);
       return;
     }
 
     if (event.target.classList.contains('add-card-form__cancel')) {
-      this.closeForm(columnElement);
+      closeForm(columnElement);
       return;
     }
 
@@ -107,32 +130,15 @@ export default class TrelloBoard {
 
     if (event.target.classList.contains('card__delete')) {
       const cardElement = event.target.closest('.card');
-      this.deleteCard(columnElement.dataset.columnId, cardElement.dataset.cardId);
+      this.deleteCard(
+        columnElement.dataset.columnId,
+        cardElement.dataset.cardId,
+      );
     }
   }
 
-  openForm(columnElement) {
-    const button = columnElement.querySelector('.add-card');
-    const form = columnElement.querySelector('.add-card-form');
-    const input = form.querySelector('.add-card-form__input');
-
-    button.classList.add('hidden');
-    form.classList.remove('hidden');
-    input.focus();
-  }
-
-  closeForm(columnElement) {
-    const button = columnElement.querySelector('.add-card');
-    const form = columnElement.querySelector('.add-card-form');
-    const input = form.querySelector('.add-card-form__input');
-
-    input.value = '';
-    form.classList.add('hidden');
-    button.classList.remove('hidden');
-  }
-
   addCard(columnElement) {
-    const columnId = columnElement.dataset.columnId;
+    const { columnId } = columnElement.dataset;
     const input = columnElement.querySelector('.add-card-form__input');
     const text = input.value.trim();
 
@@ -142,6 +148,7 @@ export default class TrelloBoard {
     }
 
     const column = this.state.find((item) => item.id === columnId);
+
     column.cards.push({
       id: `card-${Date.now()}-${Math.random().toString(16).slice(2)}`,
       text,
@@ -201,8 +208,8 @@ export default class TrelloBoard {
 
     document.body.append(this.draggedElement);
     cardElement.remove();
-    document.body.classList.add('dragging');
 
+    document.body.classList.add('dragging');
     document.addEventListener('mousemove', this.onDocumentMouseMove);
     document.addEventListener('mouseup', this.onDocumentMouseUp);
   }
@@ -215,9 +222,11 @@ export default class TrelloBoard {
     this.draggedElement.style.left = `${event.clientX - this.shiftX}px`;
     this.draggedElement.style.top = `${event.clientY - this.shiftY}px`;
 
-    const columnElement = document
-      .elementFromPoint(event.clientX, event.clientY)
-      ?.closest('.column');
+    const pointElement = document.elementFromPoint(
+      event.clientX,
+      event.clientY,
+    );
+    const columnElement = pointElement ? pointElement.closest('.column') : null;
 
     if (!columnElement) {
       return;
@@ -225,6 +234,7 @@ export default class TrelloBoard {
 
     const cardsElement = columnElement.querySelector('.column__cards');
     const cards = Array.from(cardsElement.querySelectorAll('.card'));
+
     const targetCard = cards.find((card) => {
       const rect = card.getBoundingClientRect();
       return event.clientY < rect.top + rect.height / 2;
@@ -244,11 +254,17 @@ export default class TrelloBoard {
     }
 
     const columnElement = this.placeholder.closest('.column');
-    const columnId = columnElement.dataset.columnId;
-    const placeholderIndex = Array.from(this.placeholder.parentElement.children)
-      .indexOf(this.placeholder);
+    const { columnId } = columnElement.dataset;
+    const placeholderIndex = Array.from(
+      this.placeholder.parentElement.children,
+    ).indexOf(this.placeholder);
 
-    this.moveCard(this.draggedFromColumnId, columnId, this.draggedCardId, placeholderIndex);
+    this.moveCard(
+      this.draggedFromColumnId,
+      columnId,
+      this.draggedCardId,
+      placeholderIndex,
+    );
 
     this.draggedElement.remove();
     this.placeholder.remove();
