@@ -1,6 +1,6 @@
 # Trello
 
-Бейджик сборки: [![build](https://github.com/sergetfep/trello-task/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/sergetfep/trello-task/actions/workflows/pages.yml)
+Бейджик сборки: [![CI](https://github.com/sergetfep/trello-task/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/sergetfep/trello-task/actions/workflows/pages.yml)
 
 Ссылка на Github Pages: [Trello](https://sergetfep.github.io/trello-task/)
 
